@@ -679,7 +679,7 @@
             },
 
             async loadPortfolioPDF() {
-                const pdfUrl = "https://raw.githubusercontent.com/daywithmin/daywithmin.github.io/main/portfolio.pdf";
+                const pdfUrl = "assets/docs/portfolio.pdf";
                 try {
                     this.pdfDoc = await pdfjsLib.getDocument(pdfUrl).promise;
                     this.nodes.pageSlider.max = this.pdfDoc.numPages;
