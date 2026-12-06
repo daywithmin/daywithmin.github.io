@@ -37,7 +37,6 @@
             --radius-sm: 4px;
             --radius-md: 8px;
             --transition-smooth: all 0.15s ease;
-            --transition-overlay: opacity 0.4s ease, transform 0.4s ease;
         }
 
         /* ----------------------------------------------------
@@ -56,95 +55,7 @@
             min-height: 100vh;
             display: flex;
             flex-direction: column;
-            overflow: hidden;
-        }
-
-        body.unlocked {
             overflow: auto;
-        }
-
-        /* ----------------------------------------------------
-         * Components: Gatekeeper Overlay (보안 스크린)
-         * ---------------------------------------------------- */
-        #gatekeeper-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background-color: var(--clr-bg-main);
-            z-index: 1000;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            transition: var(--transition-overlay);
-        }
-
-        .secure-box {
-            text-align: center;
-            max-width: 360px; 
-            width: 100%;
-            padding: 2rem;
-        }
-
-        .secure-box h2 {
-            font-size: 1.1rem;
-            font-weight: 500;
-            letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-        }
-
-        .secure-box p {
-            font-size: 0.8rem;
-            color: var(--clr-text-muted);
-            margin-bottom: 1.5rem;
-            white-space: nowrap; 
-        }
-
-        .password-field {
-            width: 100%;
-            padding: 0.75rem;
-            background: var(--clr-bg-surface-elevated);
-            border: 1px solid var(--clr-border);
-            border-radius: var(--radius-md);
-            color: var(--clr-text-main);
-            text-align: center;
-            font-size: 0.9rem;
-            letter-spacing: 0.2em;
-            outline: none;
-            margin-bottom: 0.75rem;
-            transition: border-color var(--transition-smooth);
-        }
-
-        .password-field:focus {
-            border-color: rgba(255, 255, 255, 0.3);
-        }
-
-        .btn-submit {
-            width: 100%;
-            padding: 0.75rem;
-            background: var(--clr-accent);
-            color: var(--clr-bg-main);
-            border: none;
-            border-radius: var(--radius-md);
-            font-size: 0.85rem;
-            font-weight: 600;
-            letter-spacing: 0.05em;
-            cursor: pointer;
-            margin-bottom: 1rem;
-            transition: opacity var(--transition-smooth);
-        }
-
-        .btn-submit:hover, .btn-submit:active {
-            opacity: 0.9;
-        }
-
-        .error-msg {
-            color: var(--clr-danger);
-            font-size: 0.75rem;
-            height: 1rem;
-            margin-top: -0.25rem;
-            margin-bottom: 1rem;
-            display: none;
         }
 
         /* ----------------------------------------------------
@@ -434,27 +345,10 @@
             .page-selector { min-width: 65px; padding: 0.3rem 0.4rem; font-size: 0.75rem; }
             .btn { font-size: 0.68rem; padding: 0.45rem 0.3rem; }
             .btn-system-fullscreen { padding: 0.4rem 0.6rem; font-size: 0.68rem; }
-            .secure-box p { white-space: normal; }
         }
     </style>
 </head>
 <body>
-
-    <div id="gatekeeper-overlay">
-        <div class="secure-box">
-            <h2>Secure Access</h2>
-            <p>Please enter the password to view the portfolio.</p>
-            <input 
-                type="password" 
-                id="password-input" 
-                class="password-field" 
-                placeholder="••••"
-                onkeydown="if(event.key==='Enter') App.checkPassword()"
-            >
-            <button class="btn-submit" onclick="App.checkPassword()">ENTER</button>
-            <div id="error-message" class="error-msg">Incorrect password. Please try again.</div>
-        </div>
-    </div>
 
     <header id="site-header">
         <div class="logo">
@@ -549,7 +443,6 @@
 
             setupMouseWheel() {
                 this.container.addEventListener('wheel', (e) => {
-                    if (!document.body.classList.contains('unlocked')) return;
                     e.preventDefault();
                     const factor = 0.05;
                     if (e.deltaY < 0) {
@@ -582,7 +475,6 @@
 
                 // 모바일 터치 및 핀치 줌
                 this.container.addEventListener('touchstart', (e) => {
-                    if (!document.body.classList.contains('unlocked')) return;
                     if (e.touches.length === 1) {
                         this.isDragging = true;
                         this.startX = e.touches[0].pageX - this.x;
@@ -599,7 +491,6 @@
                 }, { passive: false });
 
                 this.container.addEventListener('touchmove', (e) => {
-                    if (!document.body.classList.contains('unlocked')) return;
                     if (e.touches.length === 1 && this.isDragging) {
                         this.x = e.touches[0].pageX - this.startX;
                         this.y = e.touches[0].pageY - this.startY;
@@ -627,7 +518,6 @@
          * 3단계: Page Application Sandbox (도구들을 조합하여 구동)
          * ==================================================== */
         const App = {
-            SECURE_PASSWORD: "2026",
             pdfDoc: null,
             currentPage: 1,
             engine: null,
@@ -650,32 +540,11 @@
                     ctx: document.getElementById('pdf-canvas').getContext('2d')
                 };
 
-                document.getElementById('password-input').focus();
-            } ,
+                // 1단계 독립 엔진을 이 컴포넌트 쌍에 바인딩 (도구화의 핵심)
+                this.engine = new ViewportInteractionEngine(this.nodes.container, this.nodes.wrapper);
 
-            checkPassword() {
-                const inputField = document.getElementById('password-input');
-                const errorMsg = document.getElementById('error-message');
-                const overlay = document.getElementById('gatekeeper-overlay');
-
-                if (inputField.value === this.SECURE_PASSWORD) {
-                    overlay.style.opacity = '0';
-                    overlay.style.transform = 'scale(1.05)';
-                    setTimeout(() => {
-                        overlay.style.display = 'none';
-                        document.body.classList.add('unlocked');
-                        
-                        // 1단계 독립 엔진을 이 시점에 이 컴포넌트 쌍에 바인딩 (도구화의 핵심)
-                        this.engine = new ViewportInteractionEngine(this.nodes.container, this.nodes.wrapper);
-                        
-                        this.loadPortfolioPDF();
-                        this.initFullscreenListener();
-                    }, 400);
-                } else {
-                    errorMsg.style.display = 'block';
-                    inputField.value = '';
-                    inputField.focus();
-                }
+                this.loadPortfolioPDF();
+                this.initFullscreenListener();
             },
 
             async loadPortfolioPDF() {
@@ -774,7 +643,7 @@
         window.onresize = function() {
             clearTimeout(resizeTimeout);
             resizeTimeout = setTimeout(() => {
-                if (App.pdfDoc && document.body.classList.contains('unlocked')) App.renderPage(App.currentPage);
+                if (App.pdfDoc) App.renderPage(App.currentPage);
             }, 150);
         };
     </script>
