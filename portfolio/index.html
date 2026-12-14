@@ -396,7 +396,7 @@
                             class="page-input" 
                             value="1" 
                             min="1"
-                            onkeydown="if(event.key==='Enter') App.goToPage(this.value)"
+                            onkeydown="if(event.key==='Enter') this.blur()"
                             onblur="App.goToPage(this.value)"
                         >
                     </div>
@@ -618,6 +618,7 @@
 
                 this.loadPortfolioPDF();
                 this.initFullscreenListener();
+                window.addEventListener('keydown', (e) => this.turnPageByKey(e));
             },
 
             async loadPortfolioPDF() {
@@ -719,6 +720,18 @@
                 const rect = this.nodes.wrapper.getBoundingClientRect();
                 const isLeftHalf = clientX < rect.left + rect.width / 2;
                 if (isLeftHalf) this.prevPage();
+                else this.nextPage();
+            },
+
+            // 왼쪽 방향키는 이전 쪽, 오른쪽 방향키는 다음 쪽
+            turnPageByKey(event) {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                // Alt+방향키(브라우저 뒤로 가기) 같은 조합과 쪽 번호를 고치는 중에는 원래 동작을 둔다
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                if (event.target === this.nodes.pageInput) return;
+
+                event.preventDefault(); // 슬라이더에 포커스가 있을 때 두 번 넘어가지 않게 한다
+                if (event.key === 'ArrowLeft') this.prevPage();
                 else this.nextPage();
             },
 
